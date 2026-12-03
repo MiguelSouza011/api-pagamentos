@@ -1,0 +1,64 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: pagamentos
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5555/icompraspagamentos}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    show-sql: false
+
+  outbox:
+    enabled: ${OUTBOX_ENABLED:true}
+    fixed-delay: 3000
+    batch-size: 10
+    max-attempts: 10
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+
+    producer:
+      client-id: pagamentos-producer
+
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+      acks: all
+
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+        delivery.timeout.ms: 10000
+        request.timeout.ms: 5000
+        max.block.ms: 5000
+
+  cloud:
+    openfeign:
+      client:
+        config:
+          default:
+            connectTimeout: 3000
+            readTimeout: 5000
+
+integrations:
+  pedidos:
+    url: ${PEDIDOS_URL:http://localhost:8083}
+
+  juntos-se-faz:
+    url: ${JUNTOS_SE_FAZ_URL}
+    token: ${JUNTOS_SE_FAZ_TOKEN}
+    sandbox-enabled: ${PAYMENT_SANDBOX_ENABLED:false}
+
+security:
+  jwt:
+    secret: ${JWT_SECRET}
+    issuer: ${JWT_ISSUER:icompras-auth}
