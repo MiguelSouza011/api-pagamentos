@@ -62,3 +62,10 @@ security:
   jwt:
     secret: ${JWT_SECRET}
     issuer: ${JWT_ISSUER:icompras-auth}
+
+logging:
+  level:
+    com.miguelsouza.pagamentos: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.springframework.transaction: TRACE
+    org.springframework.kafka: DEBUG

@@ -3,10 +3,8 @@ package com.miguelsouza.pagamentos.service;
 import com.miguelsouza.pagamentos.model.OutboxEvent;
 import com.miguelsouza.pagamentos.model.enums.StatusOutbox;
 import com.miguelsouza.pagamentos.repository.OutboxEventRepository;
-
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
@@ -30,13 +28,25 @@ public class OutboxDispatchService {
     @Transactional
     public boolean publicarProximoEvento() {
 
+        log.info("Iniciando consulta de eventos pendentes");
+
         var eventoEncontrado = repository.buscarProximoEvento();
 
         if (eventoEncontrado.isEmpty()) {
+
+            log.info("Nenhum evento elegivel encontrado");
+
             return false;
         }
 
         OutboxEvent evento = eventoEncontrado.get();
+
+        log.info(
+                "Evento encontrado: {} | Topico: {} | Tentativas: {}",
+                evento.getId(),
+                evento.getTopic(),
+                evento.getTentativas()
+        );
 
         evento.setTentativas(
                 evento.getTentativas() + 1
@@ -44,7 +54,12 @@ public class OutboxDispatchService {
 
         try {
 
-            kafkaTemplate.send(
+            log.info(
+                    "Enviando evento {} para o Kafka",
+                    evento.getId()
+            );
+
+            var resultado = kafkaTemplate.send(
 
                     evento.getTopic(),
 
@@ -54,15 +69,30 @@ public class OutboxDispatchService {
 
             ).get(12, TimeUnit.SECONDS);
 
+            log.info(
+                    "Kafka confirmou evento {} | Particao: {} | Offset: {}",
+                    evento.getId(),
+                    resultado.getRecordMetadata().partition(),
+                    resultado.getRecordMetadata().offset()
+            );
+
         } catch (InterruptedException exception) {
 
             Thread.currentThread().interrupt();
+
+            log.error("Publicacao interrompida", exception);
 
             registrarFalha(evento, exception);
 
             return false;
 
         } catch (Exception exception) {
+
+            log.error(
+                    "Erro ao publicar evento {}",
+                    evento.getId(),
+                    exception
+            );
 
             registrarFalha(evento, exception);
 
@@ -73,12 +103,11 @@ public class OutboxDispatchService {
         evento.setPublicadoEm(Instant.now());
         evento.setUltimoErro(null);
 
-        repository.save(evento);
+        repository.saveAndFlush(evento);
 
         log.info(
-                "Evento {} confirmado pelo Kafka. Topico: {}",
-                evento.getId(),
-                evento.getTopic()
+                "Evento {} atualizado para PUBLICADO. Aguardando commit",
+                evento.getId()
         );
 
         return true;

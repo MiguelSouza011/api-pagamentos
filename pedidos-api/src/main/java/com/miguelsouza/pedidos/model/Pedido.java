@@ -12,6 +12,7 @@ import lombok.ToString;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name = "pedido")
@@ -31,6 +32,9 @@ public class Pedido {
 
     @Column(name = "observacoes")
     private String observacoes;
+
+    @Column(name = "pagamento_id", unique = true)
+    private UUID pagamentoId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)

@@ -1,11 +1,13 @@
 package com.miguelsouza.pedidos.security;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
 
 @Service
+@RequiredArgsConstructor
 public class ClienteAutenticadoService {
 
     public Long obterCodigoCliente() {
@@ -33,5 +35,22 @@ public class ClienteAutenticadoService {
         }
 
         return numero.longValue();
+    }
+
+    public String obterAuthorizationHeader() {
+
+        var authentication = SecurityContextHolder
+                .getContext()
+                .getAuthentication();
+
+        if (!(authentication instanceof JwtAuthenticationToken jwt)
+                || !jwt.isAuthenticated()) {
+
+            throw new AccessDeniedException(
+                    "Usuario nao autenticado"
+            );
+        }
+
+        return "Bearer " + jwt.getToken().getTokenValue();
     }
 }

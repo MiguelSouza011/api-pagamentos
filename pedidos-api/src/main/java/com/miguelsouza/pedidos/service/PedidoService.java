@@ -72,11 +72,6 @@ public class PedidoService {
     }
 
     @Transactional(readOnly = true)
-    public List<Pedido> findAll() {
-        return repository.findAll();
-    }
-
-    @Transactional(readOnly = true)
     public PedidoPagamentoDTO consultarParaPagamento(Long codigo) {
 
         Pedido pedido = buscarPedidoDoCliente(codigo)
@@ -99,41 +94,81 @@ public class PedidoService {
             Long codigo
     ) {
 
+        String authorization =
+                clienteAutenticadoService.obterAuthorizationHeader();
+
         Optional<Pedido> pedido = buscarPedidoDoCliente(codigo);
 
-        pedido.ifPresent(this::carregarDadosCliente);
+        pedido.ifPresent(p -> {
 
-        pedido.ifPresent(this::carregarItensPedidos);
+            carregarDadosCliente(p, authorization);
+
+            carregarItensPedidos(p, authorization);
+        });
 
         return pedido;
     }
 
-    public void carregarDadosCliente(Pedido pedido) {
+    private void carregarDadosCliente(
+            Pedido pedido,
+            String authorization
+    ) {
 
         var response = apiClient.obterDados(
-                pedido.getCodigoCliente()
+                pedido.getCodigoCliente(),
+                authorization
         );
 
-        pedido.setDadosCliente(response.getBody());
+        var cliente = response.getBody();
+
+        if (cliente == null) {
+
+            throw new IllegalStateException(
+                    "Servico de clientes retornou resposta vazia"
+            );
+        }
+
+        pedido.setDadosCliente(cliente);
     }
 
-    public void carregarItensPedidos(Pedido pedido) {
+    private void carregarItensPedidos(
+            Pedido pedido,
+            String authorization
+    ) {
 
         List<ItemPedido> itens =
                 itemPedidoRepository.findByPedido(pedido);
 
         pedido.setItens(itens);
 
-        itens.forEach(this::carregarDadosProduto);
+        itens.forEach(
+                item -> carregarDadosProduto(
+                        item,
+                        authorization
+                )
+        );
     }
 
-    public void carregarDadosProduto(ItemPedido item) {
+    private void carregarDadosProduto(
+            ItemPedido item,
+            String authorization
+    ) {
 
         var response = apiProduto.obterDados(
-                item.getCodigoProduto()
+                item.getCodigoProduto(),
+                authorization
         );
 
-        item.setNomeProduto(response.getBody().nome());
+        var produto = response.getBody();
+
+        if (produto == null) {
+
+            throw new IllegalStateException(
+                    "Servico de produtos retornou resposta vazia"
+            );
+        }
+
+        item.setNomeProduto(produto.nome());
     }
 
     private Optional<Pedido> buscarPedidoDoCliente(Long codigo) {
