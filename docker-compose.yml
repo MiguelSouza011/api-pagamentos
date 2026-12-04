@@ -1,0 +1,353 @@
+# ICompras - Ambiente local de avaliacao
+
+name: icompras
+
+services:
+
+  # ==========================================
+  # POSTGRESQL
+  # ==========================================
+
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: "${POSTGRES_USER:-icompras}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD}"
+      POSTGRES_DB: "postgres"
+
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./infra/postgres/01-create-databases.sql:/docker-entrypoint-initdb.d/01-create-databases.sql:ro
+
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "${POSTGRES_USER:-icompras}", "-d", "postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+    networks:
+      - icompras-network
+
+  # ==========================================
+  # REDIS
+  # ==========================================
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+    networks:
+      - icompras-network
+
+  # ==========================================
+  # APACHE KAFKA - KRAFT
+  # ==========================================
+
+  kafka:
+    image: apache/kafka:4.1.1
+    restart: unless-stopped
+
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: "broker,controller"
+
+      KAFKA_LISTENERS: "PLAINTEXT://:9092,CONTROLLER://:9093"
+      KAFKA_ADVERTISED_LISTENERS: "PLAINTEXT://kafka:9092"
+
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT"
+
+      KAFKA_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+      KAFKA_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      KAFKA_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      KAFKA_NUM_PARTITIONS: "3"
+
+      KAFKA_LOG_DIRS: "/var/lib/kafka/data"
+      CLUSTER_ID: "MkU3OEVBNTcwNTJENDM2Qk"
+
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 15s
+      timeout: 10s
+      retries: 15
+      start_period: 40s
+
+    networks:
+      - icompras-network
+
+  # ==========================================
+  # MICROSSERVICO CLIENTES
+  # ==========================================
+
+  clientes:
+    build:
+      context: ./clientes
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    environment:
+      SERVER_PORT: "8082"
+
+      JWT_SECRET: "${JWT_SECRET:?Configure JWT_SECRET}"
+      JWT_ISSUER: "${JWT_ISSUER:-icompras-auth}"
+
+      API_GATEWAY_URL: "${API_GATEWAY_URL:-http://localhost:8085}"
+
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0"
+
+      DB_URL: "jdbc:postgresql://postgres:5432/icomprasclientes"
+      DB_USERNAME: "${POSTGRES_USER:-icompras}"
+      DB_PASSWORD: "${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD}"
+      DB_DRIVER: "org.postgresql.Driver"
+
+      SPRING_JPA_HIBERNATE_DDL_AUTO: "update"
+      SPRING_JPA_SHOW_SQL: "false"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    networks:
+      - icompras-network
+
+  # ==========================================
+  # MICROSSERVICO PRODUTOS
+  # ==========================================
+
+  produtos:
+    build:
+      context: ./produtos
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    environment:
+      SERVER_PORT: "8081"
+
+      JWT_SECRET: "${JWT_SECRET:?Configure JWT_SECRET}"
+      JWT_ISSUER: "${JWT_ISSUER:-icompras-auth}"
+
+      API_GATEWAY_URL: "${API_GATEWAY_URL:-http://localhost:8085}"
+
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0"
+
+      DB_URL: "jdbc:postgresql://postgres:5432/icomprasprodutos"
+      DB_USERNAME: "${POSTGRES_USER:-icompras}"
+      DB_PASSWORD: "${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD}"
+      DB_DRIVER: "org.postgresql.Driver"
+
+      SPRING_JPA_HIBERNATE_DDL_AUTO: "update"
+      SPRING_JPA_SHOW_SQL: "false"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    networks:
+      - icompras-network
+
+  # ==========================================
+  # MICROSSERVICO PEDIDOS
+  # ==========================================
+
+  pedidos:
+    build:
+      context: ./pedidos-api
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    environment:
+      SERVER_PORT: "8083"
+
+      JWT_SECRET: "${JWT_SECRET:?Configure JWT_SECRET}"
+      JWT_ISSUER: "${JWT_ISSUER:-icompras-auth}"
+
+      API_GATEWAY_URL: "${API_GATEWAY_URL:-http://localhost:8085}"
+
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0"
+
+      DB_URL: "jdbc:postgresql://postgres:5432/icompraspedidos"
+      DB_USERNAME: "${POSTGRES_USER:-icompras}"
+      DB_PASSWORD: "${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD}"
+      DB_DRIVER: "org.postgresql.Driver"
+
+      SPRING_JPA_HIBERNATE_DDL_AUTO: "update"
+      SPRING_JPA_SHOW_SQL: "false"
+
+      CLIENTES_URL: "http://clientes:8082/clientes"
+      PRODUTOS_URL: "http://produtos:8081/produtos"
+
+      KAFKA_SERVER_URL: "kafka:9092"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+      kafka:
+        condition: service_healthy
+
+      clientes:
+        condition: service_started
+
+      produtos:
+        condition: service_started
+
+    networks:
+      - icompras-network
+
+  # ==========================================
+  # MICROSSERVICO PAGAMENTOS
+  # ==========================================
+
+  pagamentos:
+    build:
+      context: ./pagamentos
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    environment:
+      SERVER_PORT: "8087"
+
+      JWT_SECRET: "${JWT_SECRET:?Configure JWT_SECRET}"
+      JWT_ISSUER: "${JWT_ISSUER:-icompras-auth}"
+
+      API_GATEWAY_URL: "${API_GATEWAY_URL:-http://localhost:8085}"
+
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0"
+
+      DB_URL: "jdbc:postgresql://postgres:5432/icompraspagamentos"
+      DB_USERNAME: "${POSTGRES_USER:-icompras}"
+      DB_PASSWORD: "${POSTGRES_PASSWORD:?Configure POSTGRES_PASSWORD}"
+      DB_DRIVER: "org.postgresql.Driver"
+
+      SPRING_FLYWAY_ENABLED: "true"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: "validate"
+      SPRING_JPA_SHOW_SQL: "false"
+
+      PEDIDOS_URL: "http://pedidos:8083"
+
+      KAFKA_BOOTSTRAP_SERVERS: "kafka:9092"
+
+      JUNTOS_SE_FAZ_URL: "${JUNTOS_SE_FAZ_URL:?Configure JUNTOS_SE_FAZ_URL}"
+      JUNTOS_SE_FAZ_TOKEN: "${JUNTOS_SE_FAZ_TOKEN:?Configure JUNTOS_SE_FAZ_TOKEN}"
+
+      PAYMENT_SANDBOX_ENABLED: "${PAYMENT_SANDBOX_ENABLED:-true}"
+
+      OUTBOX_ENABLED: "${OUTBOX_ENABLED:-true}"
+      OUTBOX_FIXED_DELAY: "${OUTBOX_FIXED_DELAY:-3000}"
+      OUTBOX_BATCH_SIZE: "${OUTBOX_BATCH_SIZE:-10}"
+      OUTBOX_MAX_ATTEMPTS: "${OUTBOX_MAX_ATTEMPTS:-10}"
+
+      SPRING_APPLICATION_JSON: >-
+        {
+          "logging": {
+            "level": {
+              "root": "INFO",
+              "com.miguelsouza.pagamentos": "INFO",
+              "org.springframework.transaction": "INFO",
+              "org.springframework.kafka": "INFO",
+              "org.hibernate.SQL": "WARN"
+            }
+          }
+        }
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+      kafka:
+        condition: service_healthy
+
+      pedidos:
+        condition: service_started
+
+    networks:
+      - icompras-network
+
+  # ==========================================
+  # API GATEWAY
+  # ==========================================
+
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+
+    restart: unless-stopped
+
+    ports:
+      - "127.0.0.1:8085:8085"
+
+    environment:
+      SERVER_PORT: "8085"
+
+      JWT_SECRET: "${JWT_SECRET:?Configure JWT_SECRET}"
+      JWT_ISSUER: "${JWT_ISSUER:-icompras-auth}"
+
+      API_GATEWAY_URL: "${API_GATEWAY_URL:-http://localhost:8085}"
+
+      JAVA_TOOL_OPTIONS: "-XX:MaxRAMPercentage=75.0"
+
+      REDIS_HOST: "redis"
+      REDIS_PORT: "6379"
+
+      CLIENTES_SERVICE_URL: "http://clientes:8082"
+      PRODUTOS_SERVICE_URL: "http://produtos:8081"
+      PEDIDOS_URL: "http://pedidos:8083"
+      PAGAMENTOS_URL: "http://pagamentos:8087"
+
+    depends_on:
+      redis:
+        condition: service_healthy
+
+      clientes:
+        condition: service_started
+
+      produtos:
+        condition: service_started
+
+      pedidos:
+        condition: service_started
+
+      pagamentos:
+        condition: service_started
+
+    networks:
+      - icompras-network
+
+# ==========================================
+# NETWORKS
+# ==========================================
+
+networks:
+  icompras-network:
+    driver: bridge
+
+# ==========================================
+# VOLUMES
+# ==========================================
+
+volumes:
+  postgres-data:
+  kafka-data:

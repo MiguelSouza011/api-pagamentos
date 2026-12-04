@@ -6,7 +6,7 @@ spring:
     name: pagamentos
 
   flyway:
-    enabled: false
+    enabled: ${FLYWAY_ENABLED:false}
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5555/icompraspagamentos}
@@ -15,15 +15,15 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: ${JPA_DDL_AUTO:update}
     open-in-view: false
     show-sql: false
 
-  outbox:
-    enabled: ${OUTBOX_ENABLED:true}
-    fixed-delay: 3000
-    batch-size: 10
-    max-attempts: 10
+outbox:
+  enabled: ${OUTBOX_ENABLED:true}
+  fixed-delay: 3000
+  batch-size: 10
+  max-attempts: 10
 
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}

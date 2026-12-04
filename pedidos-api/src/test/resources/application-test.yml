@@ -1,0 +1,32 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+    open-in-view: false
+
+    show-sql: false
+
+    properties:
+      hibernate:
+        format_sql: true
+
+  sql:
+    init:
+      mode: never
+
+  kafka:
+    listener:
+      auto-startup: false
+
+springdoc:
+  api-docs:
+    enabled: false
+
+  swagger-ui:
+    enabled: false
+
+logging:
+  level:
+    org.hibernate.SQL: WARN
+    org.testcontainers: INFO
