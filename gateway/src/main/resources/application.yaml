@@ -4,14 +4,20 @@ server:
 spring:
   application:
     name: gateway
+
+  config:
+    import: "optional:file:.env[.properties]"
+
   data:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+
   cloud:
     gateway:
       server:
         webflux:
+
           default-filters:
             - name: RequestRateLimiter
               args:
@@ -19,34 +25,99 @@ spring:
                 redis-rate-limiter.replenishRate: 10
                 redis-rate-limiter.burstCapacity: 20
                 redis-rate-limiter.requestedTokens: 1
+
           routes:
+
             - id: auth
               uri: ${CLIENTES_SERVICE_URL:http://localhost:8082}
               predicates:
                 - Path=/auth/**
+
             - id: clientes
               uri: ${CLIENTES_SERVICE_URL:http://localhost:8082}
               predicates:
-                - Path=/clientes/**
+                - Path=/clientes,/clientes/**
+
             - id: pedidos
               uri: ${PEDIDOS_URL:http://localhost:8083}
               predicates:
-                - Path=/pedidos/**
+                - Path=/pedidos,/pedidos/**
+
             - id: produtos
               uri: ${PRODUTOS_SERVICE_URL:http://localhost:8081}
               predicates:
-                - Path=/produtos/**
+                - Path=/produtos,/produtos/**
+
+            - id: pagamentos
+              uri: ${PAGAMENTOS_URL:http://localhost:8087}
+              predicates:
+                - Path=/pagamentos,/pagamentos/**
+            - id: clientes-docs
+              uri: ${CLIENTES_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/docs/clientes
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: produtos-docs
+              uri: ${PRODUTOS_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/docs/produtos
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: pedidos-docs
+              uri: ${PEDIDOS_URL:http://localhost:8083}
+              predicates:
+                - Path=/docs/pedidos
+              filters:
+                - SetPath=/v3/api-docs
+
+            - id: pagamentos-docs
+              uri: ${PAGAMENTOS_URL:http://localhost:8087}
+              predicates:
+                - Path=/docs/pagamentos
+              filters:
+                - SetPath=/v3/api-docs
 
 security:
   jwt:
-    secret: ${JWT_SECRET:minha-chave-secreta-super-segura-icompras-2026-jwt-token-32bytes}
+    secret: ${JWT_SECRET}
     issuer: ${JWT_ISSUER:icompras-auth}
 
 management:
   endpoint:
     gateway:
       access: read-only
+
   endpoints:
     web:
       exposure:
         include: health,gateway
+
+springdoc:
+  api-docs:
+    enabled: true
+
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    disable-swagger-default-url: true
+    persist-authorization: false
+    operations-sorter: method
+    tags-sorter: alpha
+
+    urls:
+      - name: Pagamentos
+        url: /docs/pagamentos
+
+      - name: Clientes
+        url: /docs/clientes
+
+      - name: Produtos
+        url: /docs/produtos
+
+      - name: Pedidos
+        url: /docs/pedidos
+
+    urls-primary-name: Pagamentos

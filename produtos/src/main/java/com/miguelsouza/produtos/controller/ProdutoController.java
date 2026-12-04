@@ -1,5 +1,6 @@
 package com.miguelsouza.produtos.controller;
 
+import com.miguelsouza.produtos.documentation.ProdutoApi;
 import com.miguelsouza.produtos.dto.ProdutoDTO;
 import com.miguelsouza.produtos.dto.ProdutoResponseDTO;
 import com.miguelsouza.produtos.service.ProdutoService;
@@ -12,10 +13,11 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("produtos")
-public class ProdutoController {
+public class ProdutoController implements ProdutoApi {
 
     private final ProdutoService service;
 
+    @Override
     @PostMapping
     public ResponseEntity<ProdutoResponseDTO> salvar(
             @RequestBody ProdutoDTO dto) {
@@ -23,6 +25,7 @@ public class ProdutoController {
         return ResponseEntity.ok(service.salvar(dto));
     }
 
+    @Override
     @GetMapping("{codigo}")
     public ResponseEntity<ProdutoResponseDTO> obterPorCodigo(
             @PathVariable Long codigo) {
@@ -35,12 +38,14 @@ public class ProdutoController {
         return ResponseEntity.noContent().build();
     }*/
 
+    @Override
     @GetMapping
     public ResponseEntity<List<ProdutoResponseDTO>> listarTodos() {
 
         return ResponseEntity.ok(service.listarTodos());
     }
 
+    @Override
     @PutMapping("{codigo}")
     public ResponseEntity<ProdutoResponseDTO> atualizar(
             @PathVariable Long codigo,
@@ -49,6 +54,7 @@ public class ProdutoController {
         return ResponseEntity.ok(service.update(codigo, dto));
     }
 
+    @Override
     @DeleteMapping("{codigo}")
     public ResponseEntity<Void> deletar(@PathVariable Long codigo) {;
         service.deletar(codigo);

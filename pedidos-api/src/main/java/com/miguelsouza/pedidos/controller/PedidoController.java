@@ -1,5 +1,6 @@
 package com.miguelsouza.pedidos.controller;
 
+import com.miguelsouza.pedidos.documentation.PedidoApi;
 import com.miguelsouza.pedidos.dto.NovoPedidoDTO;
 import com.miguelsouza.pedidos.dto.PedidoPagamentoDTO;
 import com.miguelsouza.pedidos.mapper.PedidoMapper;
@@ -15,32 +16,33 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 @RestController
 @RequestMapping("/pedidos")
 @RequiredArgsConstructor
-public class PedidoController {
+public class PedidoController implements PedidoApi {
 
     private final PedidoService service;
     private final PedidoMapper mapper;
-    private final DetalhePedidoMapper pedidoMapper;
+    private final DetalhePedidoMapper detalhePedidoMapper;
 
+    @Override
     @PostMapping
     public ResponseEntity<PedidoPagamentoDTO> create(
-            @RequestBody @Valid NovoPedidoDTO dto
+            @Valid @RequestBody NovoPedidoDTO dto
     ) {
 
         var pedido = mapper.map(dto);
 
-        var novoPedido = service.save(pedido);
+        var pedidoSalvo = service.save(pedido);
 
         var response = new PedidoPagamentoDTO(
-                novoPedido.getCodigo(),
-                novoPedido.getCodigoCliente(),
-                novoPedido.getTotal(),
-                novoPedido.getStatus()
+                pedidoSalvo.getCodigo(),
+                pedidoSalvo.getCodigoCliente(),
+                pedidoSalvo.getTotal(),
+                pedidoSalvo.getStatus()
         );
 
         var location = ServletUriComponentsBuilder
                 .fromCurrentRequest()
                 .path("/{codigo}")
-                .buildAndExpand(novoPedido.getCodigo())
+                .buildAndExpand(pedidoSalvo.getCodigo())
                 .toUri();
 
         return ResponseEntity
@@ -48,22 +50,24 @@ public class PedidoController {
                 .body(response);
     }
 
+    @Override
     @GetMapping("/{codigo}")
     public ResponseEntity<DetalhePedidoDTO> obterDetalhesPedido(
-            @PathVariable Long codigo
+            @PathVariable("codigo") Long codigo
     ) {
 
         return service.carregarDadosCompletosPedido(codigo)
-                .map(pedidoMapper::map)
+                .map(detalhePedidoMapper::map)
                 .map(ResponseEntity::ok)
                 .orElseGet(() ->
                         ResponseEntity.notFound().build()
                 );
     }
 
+    @Override
     @GetMapping("/{codigo}/pagamento")
     public ResponseEntity<PedidoPagamentoDTO> consultarParaPagamento(
-            @PathVariable Long codigo
+            @PathVariable("codigo") Long codigo
     ) {
 
         return ResponseEntity.ok(

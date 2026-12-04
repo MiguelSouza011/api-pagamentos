@@ -1,5 +1,6 @@
 package com.miguelsouza.pagamentos.controller;
 
+import com.miguelsouza.pagamentos.documentation.PagamentoApi;
 import com.miguelsouza.pagamentos.dtos.CriarPagamentoRequest;
 import com.miguelsouza.pagamentos.dtos.PagamentoResponse;
 import com.miguelsouza.pagamentos.security.ClienteAutenticadoService;
@@ -17,12 +18,13 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/pagamentos")
 @RequiredArgsConstructor
-public class PagamentoController {
+public class PagamentoController implements PagamentoApi {
 
     private final PagamentoService pagamentoService;
 
     private final ClienteAutenticadoService clienteAutenticadoService;
 
+    @Override
     @PostMapping
     public ResponseEntity<PagamentoResponse> criarPagamento(
 
@@ -56,6 +58,7 @@ public class PagamentoController {
                 .body(response);
     }
 
+    @Override
     @GetMapping("/{id}")
     public ResponseEntity<PagamentoResponse> consultarPagamento(
             @PathVariable UUID id

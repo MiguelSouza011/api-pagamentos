@@ -8,6 +8,8 @@
         <option value="$PROJECT_DIR$/clientes/pom.xml" />
         <option value="$PROJECT_DIR$/pagamentos/pom.xml" />
         <option value="$PROJECT_DIR$/produtos/pom.xml" />
+        <option value="$PROJECT_DIR$/gateway/pom.xml" />
+        <option value="$PROJECT_DIR$/qualify/pom.xml" />
       </list>
     </option>
   </component>

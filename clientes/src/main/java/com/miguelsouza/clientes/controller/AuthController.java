@@ -1,5 +1,6 @@
 package com.miguelsouza.clientes.controller;
 
+import com.miguelsouza.clientes.documentation.AuthApi;
 import com.miguelsouza.clientes.dto.AuthDtos.LoginRequest;
 import com.miguelsouza.clientes.dto.AuthDtos.RegisterRequest;
 import com.miguelsouza.clientes.dto.AuthDtos.TokenResponse;
@@ -14,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/auth")
-public class AuthController {
+public class AuthController implements AuthApi {
 
     private final AuthService authService;
 
@@ -22,11 +23,13 @@ public class AuthController {
         this.authService = authService;
     }
 
+    @Override
     @PostMapping("/login")
     public ResponseEntity<TokenResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
 
+    @Override
     @PostMapping("/register")
     public ResponseEntity<Void> register(@Valid @RequestBody RegisterRequest request) {
         authService.register(request);

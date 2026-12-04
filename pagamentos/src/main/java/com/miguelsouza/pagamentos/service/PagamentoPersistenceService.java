@@ -92,20 +92,34 @@ public class PagamentoPersistenceService {
         return repository.saveAndFlush(pagamento);
     }
 
+
     @Transactional
     public Pagamento atualizarResposta(
             UUID id,
             GatewayPagamentoResponse response,
             StatusPagamento status
     ) {
-
         var pagamento = buscar(id);
+
+        statusValidator.validarTransicao(
+                pagamento.getStatus(),
+                status
+        );
 
         pagamento.setIdExterno(response.id());
         pagamento.setCodigoPix(response.pixCode());
         pagamento.setStatus(status);
 
-        Pagamento atualizado = repository.saveAndFlush(pagamento);
+        pagamento.setCodigoErro(null);
+        pagamento.setMensagemErro(null);
+
+        if (status == StatusPagamento.APROVADO
+                && pagamento.getAprovadoEm() == null) {
+            pagamento.setAprovadoEm(Instant.now());
+        }
+
+        Pagamento atualizado =
+                repository.saveAndFlush(pagamento);
 
         if (status == StatusPagamento.APROVADO) {
             outboxService.registrarPagamentoAprovado(atualizado);

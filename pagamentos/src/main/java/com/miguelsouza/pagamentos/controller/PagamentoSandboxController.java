@@ -1,5 +1,6 @@
 package com.miguelsouza.pagamentos.controller;
 
+import com.miguelsouza.pagamentos.documentation.PagamentoSandboxApi;
 import com.miguelsouza.pagamentos.dtos.PagamentoResponse;
 import com.miguelsouza.pagamentos.model.enums.AcaoPagamento;
 import com.miguelsouza.pagamentos.service.PagamentoSandboxService;
@@ -21,10 +22,11 @@ import java.util.UUID;
         name = "sandbox-enabled",
         havingValue = "true"
 )
-public class PagamentoSandboxController {
+public class PagamentoSandboxController implements PagamentoSandboxApi {
 
     private final PagamentoSandboxService service;
 
+    @Override
     @PostMapping("/{id}/aprovar")
     public ResponseEntity<PagamentoResponse> aprovar(
             @PathVariable UUID id
@@ -35,6 +37,7 @@ public class PagamentoSandboxController {
         );
     }
 
+    @Override
     @PostMapping("/{id}/recusar")
     public ResponseEntity<PagamentoResponse> recusar(
             @PathVariable UUID id
@@ -45,6 +48,7 @@ public class PagamentoSandboxController {
         );
     }
 
+    @Override
     @PostMapping("/{id}/cancelar")
     public ResponseEntity<PagamentoResponse> cancelar(
             @PathVariable UUID id

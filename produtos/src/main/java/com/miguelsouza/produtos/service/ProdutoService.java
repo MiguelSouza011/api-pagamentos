@@ -7,36 +7,41 @@ import com.miguelsouza.produtos.mapper.ProdutoMapper;
 import com.miguelsouza.produtos.model.Produto;
 import com.miguelsouza.produtos.repository.ProdutoRepository;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.NonNull;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ProdutoService {
 
     private final ProdutoRepository repository;
     private final ProdutoMapper mapper;
 
+    @Transactional
     public ProdutoResponseDTO salvar(ProdutoDTO dto) {
 
         Produto produto = mapper.toEntity(dto);
 
         produto = repository.save(produto);
 
+        log.info(
+                "Produto cadastrado. codigo={}",
+                produto.getCodigo()
+        );
+
         return mapper.toDTO(produto);
     }
 
     public ProdutoResponseDTO obterPorCodigo(Long codigo) {
-        Produto produto = verSeProdutoExiste(codigo);
-        return mapper.toDTO(produto);
-    }
 
-    public void deletarPorCodigo(Long codigo) {
-        verSeProdutoExiste(codigo);
-        repository.deleteById(codigo);
+        Produto produto = buscarProdutoAtivo(codigo);
+
+        return mapper.toDTO(produto);
     }
 
     public List<ProdutoResponseDTO> listarTodos() {
@@ -47,27 +52,43 @@ public class ProdutoService {
                 .toList();
     }
 
-    public ProdutoResponseDTO update(Long codigo, ProdutoDTO dto) {
+    @Transactional
+    public ProdutoResponseDTO update(
+            Long codigo,
+            ProdutoDTO dto
+    ) {
 
-        Produto produto = verSeProdutoExiste(codigo);
+        Produto produto = buscarProdutoAtivo(codigo);
 
         produto.setNome(dto.nome());
         produto.setValorUnitario(dto.valorUnitario());
 
-        produto = repository.save(produto);
+        log.info(
+                "Produto atualizado. codigo={}",
+                codigo
+        );
 
         return mapper.toDTO(produto);
     }
 
+    @Transactional
     public void deletar(Long codigo) {
-        Produto produto = verSeProdutoExiste(codigo);
+
+        Produto produto = buscarProdutoAtivo(codigo);
 
         produto.setAtivo(false);
-        repository.save(produto);
+
+        log.info(
+                "Produto desativado. codigo={}",
+                codigo
+        );
     }
 
-    private @NonNull Produto verSeProdutoExiste(Long codigo) {
+    private Produto buscarProdutoAtivo(Long codigo) {
+
         return repository.findByCodigoAndAtivoTrue(codigo)
-                .orElseThrow(() -> new ResourceNotFoundException(codigo));
+                .orElseThrow(
+                        () -> new ResourceNotFoundException(codigo)
+                );
     }
 }

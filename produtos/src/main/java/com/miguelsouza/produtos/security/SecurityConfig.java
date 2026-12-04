@@ -40,29 +40,56 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
-                        .dispatcherTypeMatchers(DispatcherType.ERROR)
-                        .permitAll()
-
-                        .requestMatchers(
-                                "/swagger-ui/**",
-                                "/swagger-ui.html",
-                                "/v3/api-docs/**",
-                                "/actuator/health"
+                        .dispatcherTypeMatchers(
+                                jakarta.servlet.DispatcherType.ERROR
                         ).permitAll()
 
-                        .requestMatchers(HttpMethod.GET, "/produtos/**")
-                        .authenticated()
+                        // Swagger
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs",
+                                "/v3/api-docs/**"
+                        ).permitAll()
 
-                        .requestMatchers(HttpMethod.POST, "/produtos/**")
-                        .hasAnyRole("VENDEDOR", "GERENTE", "ADMIN")
+                        // Health
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/actuator/health",
+                                "/actuator/health/**"
+                        ).permitAll()
 
-                        .requestMatchers(HttpMethod.PUT, "/produtos/**")
-                        .hasAnyRole("GERENTE", "ADMIN")
+                        // Consultas
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/produtos",
+                                "/produtos/*"
+                        ).hasAnyRole(
+                                "VENDEDOR",
+                                "GERENTE",
+                                "ADMIN"
+                        )
 
-                        .requestMatchers(HttpMethod.DELETE, "/produtos/**")
-                        .hasRole("ADMIN")
+                        // Cadastro
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/produtos"
+                        ).hasRole("ADMIN")
 
-                        .anyRequest().authenticated()
+                        // Atualizacao
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/produtos/*"
+                        ).hasRole("ADMIN")
+
+                        // Exclusao
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/produtos/*"
+                        ).hasRole("ADMIN")
+
+                        .anyRequest().denyAll()
                 )
 
                 .oauth2ResourceServer(oauth ->

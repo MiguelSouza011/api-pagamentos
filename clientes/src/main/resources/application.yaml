@@ -25,3 +25,18 @@ security:
     secret: ${JWT_SECRET:minha-chave-secreta-super-segura-icompras-2026-jwt-token-32bytes}
     issuer: ${JWT_ISSUER:icompras-auth}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:60}
+
+api:
+  gateway-url: ${API_GATEWAY_URL:http://localhost:8085}
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    persist-authorization: false

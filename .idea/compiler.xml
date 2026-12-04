@@ -13,7 +13,13 @@
         </processorPath>
         <module name="pagamentos" />
       </profile>
-      <profile name="Annotation profile for Pedidos" enabled="true">
+      <profile name="Maven default annotation processors profile" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <module name="gateway" />
+      </profile>
+      <profile name="Annotation profile for produtos" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
         <outputRelativeToContentRoot value="true" />
@@ -27,11 +33,15 @@
         <module name="produtos" />
       </profile>
     </annotationProcessing>
+    <bytecodeTargetLevel>
+      <module name="qualify" target="25" />
+    </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
       <module name="Pedidos" options="-parameters" />
       <module name="clientes" options="-parameters" />
+      <module name="gateway" options="-parameters" />
       <module name="pagamentos" options="-parameters" />
       <module name="produtos" options="-parameters" />
     </option>

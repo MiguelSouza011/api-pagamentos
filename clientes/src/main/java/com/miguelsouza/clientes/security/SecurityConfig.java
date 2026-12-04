@@ -43,34 +43,59 @@ public class SecurityConfig {
 
                 .authorizeHttpRequests(auth -> auth
 
-                        .dispatcherTypeMatchers(DispatcherType.ERROR)
-                        .permitAll()
+                        .dispatcherTypeMatchers(
+                                jakarta.servlet.DispatcherType.ERROR
+                        ).permitAll()
 
+                        // Swagger / OpenAPI
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/swagger-ui.html",
+                                "/swagger-ui/**",
+                                "/v3/api-docs",
+                                "/v3/api-docs/**"
+                        ).permitAll()
+
+                        // Autenticacao
                         .requestMatchers(
                                 HttpMethod.POST,
                                 "/auth/login",
                                 "/auth/register"
                         ).permitAll()
 
-                        .requestMatchers("/actuator/health/**")
-                        .permitAll()
+                        // Health
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/actuator/health",
+                                "/actuator/health/**"
+                        ).permitAll()
 
-                        .requestMatchers(HttpMethod.GET, "/clientes/**")
-                        .permitAll()
+                        // Consulta de clientes
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/clientes",
+                                "/clientes/**"
+                        ).hasAnyRole("VENDEDOR", "GERENTE", "ADMIN")
 
-                        .requestMatchers(HttpMethod.POST, "/clientes/**")
-                        .hasAnyRole("VENDEDOR", "GERENTE", "ADMIN")
+                        // Cadastro
+                        .requestMatchers(
+                                HttpMethod.POST,
+                                "/clientes"
+                        ).hasAnyRole("VENDEDOR", "GERENTE", "ADMIN")
 
-                        .requestMatchers(HttpMethod.PUT, "/clientes/**")
-                        .hasAnyRole("GERENTE", "ADMIN")
+                        // Atualizacao
+                        .requestMatchers(
+                                HttpMethod.PUT,
+                                "/clientes/*"
+                        ).hasAnyRole("GERENTE", "ADMIN")
 
-                        .requestMatchers(HttpMethod.PATCH, "/clientes/**")
-                        .hasAnyRole("GERENTE", "ADMIN")
+                        // Exclusao logica
+                        .requestMatchers(
+                                HttpMethod.DELETE,
+                                "/clientes/*"
+                        ).hasRole("ADMIN")
 
-                        .requestMatchers(HttpMethod.DELETE, "/clientes/**")
-                        .hasRole("ADMIN")
-
-                        .anyRequest().authenticated()
+                        .anyRequest().denyAll()
                 )
 
                 .exceptionHandling(ex -> ex
