@@ -5,6 +5,9 @@ spring:
   application:
     name: pagamentos
 
+  flyway:
+    enabled: false
+
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5555/icompraspagamentos}
     username: ${DB_USERNAME:postgres}
@@ -69,3 +72,18 @@ logging:
     org.hibernate.SQL: DEBUG
     org.springframework.transaction: TRACE
     org.springframework.kafka: DEBUG
+
+api:
+  gateway-url: ${API_GATEWAY_URL:http://localhost:8085}
+
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+    persist-authorization: false
