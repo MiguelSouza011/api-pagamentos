@@ -58,6 +58,26 @@ A proposta é representar o fluxo de compra de uma loja virtual: cadastrar clien
 | JaCoCo | Relatórios de cobertura nos módulos configurados |
 | Maven, Docker, Docker Compose | Build e execução reproduzível |
 
+Utilização de Inteligência Artificial
+
+Durante o desenvolvimento do projeto, utilizei o ChatGPT como ferramenta complementar de apoio técnico, principalmente na elaboração de testes automatizados, investigação de erros e resolução de problemas encontrados durante a implementação.
+
+A inteligência artificial foi utilizada nas seguintes etapas:
+
+Testes automatizados: auxílio na elaboração de cenários de testes unitários e de integração, incluindo casos de sucesso, falhas, idempotência e consistência transacional.
+
+Resolução de problemas: suporte na análise de logs, exceptions, erros de configuração e comunicação entre microsserviços.
+
+Revisão técnica: apoio na identificação de possíveis inconsistências, discussão de alternativas e aplicação de boas práticas de desenvolvimento.
+
+Documentação: auxílio na organização e revisão da documentação técnica do projeto.
+
+As sugestões fornecidas pela ferramenta foram analisadas, adaptadas ao contexto da aplicação e revisadas antes de serem incorporadas ao código.
+
+A validação foi realizada por meio de testes automatizados, requisições HTTP, testes de integração com o provedor de pagamentos em ambiente sandbox e execução dos microsserviços utilizando Docker Compose.
+
+A inteligência artificial foi utilizada como recurso de suporte ao desenvolvimento e aprendizado, mantendo sob minha responsabilidade as decisões arquiteturais, a implementação, a compreensão das regras de negócio e a validação das funcionalidades entregues.
+
 ## Arquitetura
 
 ```mermaid
