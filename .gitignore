@@ -1,2 +1,27 @@
+# Variáveis de ambiente
 .env
-.env.example
+.env.*
+!.env.example
+
+# Dados do PostgreSQL
+servicos/database/data/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Maven
+target/
+
+# Logs
+*.log
+
+# Certificados e chaves privadas
+*.p12
+*.jks
+*.pem
+*.key
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
